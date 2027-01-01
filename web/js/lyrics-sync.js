@@ -1,4 +1,5 @@
 import { createPlaybackClock } from "./playback-clock.js";
+import { setText } from "./i18n.js";
 
 export function setupLyricsSync(store) {
   const container = document.querySelector("#lyrics-lines");
@@ -36,7 +37,7 @@ export function setupLyricsSync(store) {
       lines = [];
       isSynced = false;
       container.classList.remove("lyrics-lines--plain");
-      container.innerHTML = '<p class="lyrics-placeholder">No lyrics available.</p>';
+      showPlaceholder("No lyrics available.");
       return;
     }
     isSynced = Boolean(lyrics.synced);
@@ -54,11 +55,18 @@ export function setupLyricsSync(store) {
   let nearElements = [];
   const LYRICS_END_GRACE_SECONDS = 3;
 
+  function showPlaceholder(key) {
+    const placeholder = document.createElement("p");
+    placeholder.className = "lyrics-placeholder";
+    setText(placeholder, key);
+    container.replaceChildren(placeholder);
+  }
+
   function renderLines() {
     activeElement = null;
     nearElements = [];
     container.innerHTML = lines.map((line, index) => (
-      `<p data-index="${index}">${line.text ? escapeHtml(line.text) : '<span class="instrumental-pause" aria-label="Instrumental pause">•••</span>'}</p>`
+      `<p data-index="${index}">${line.text ? escapeHtml(line.text) : '<span class="instrumental-pause" aria-hidden="true">•••</span>'}</p>`
     )).join("");
   }
 
@@ -216,7 +224,7 @@ export function setupLyricsSync(store) {
       if (pastEnd && !lyricsEnded) {
         lyricsEnded = true;
         activeIndex = -1;
-        container.innerHTML = '<p class="lyrics-placeholder">Waiting for next track…</p>';
+        showPlaceholder("Waiting for next track…");
         container.style.setProperty("--lyrics-offset", "0px");
       } else if (!pastEnd && lyricsEnded) {
         // The clock was corrected back into the song.

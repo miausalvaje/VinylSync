@@ -1,55 +1,36 @@
 import { fetchWithAuth, setAuthToken } from "./state.js";
 import { audioCaptureManager } from "./audio-capture.js";
+import { createPanel } from "./panels.js";
+import { setupLastFm } from "./lastfm.js";
+import { language, languagePreference, setLanguage, setText, t } from "./i18n.js";
 
 export function setupSettings(store) {
   const panel = document.querySelector("#settings-panel");
   const button = document.querySelector("#settings-button");
-  const backdrop = document.querySelector("#settings-backdrop");
+  const lastFm = setupLastFm();
+  const languageSelect = document.querySelector("#language-select");
   const sourceSelect = document.querySelector("#source-select");
   const micSelect = document.querySelector("#mic-select");
   const meter = document.querySelector("#level-meter");
   const thresholdMarker = document.querySelector("#threshold-marker");
   const settings = {};
   let saveTimer;
+  let currentUser = null;
+  // The meter shares the range of the threshold slider above it, so the mark lines up.
+  const METER_MIN_DBFS = -90;
+  const METER_MAX_DBFS = -5;
+  const meterPercent = (dbfs) => {
+    const ratio = (Number(dbfs) - METER_MIN_DBFS) / (METER_MAX_DBFS - METER_MIN_DBFS);
+    return Math.max(0, Math.min(1, ratio)) * 100;
+  };
 
   if (!panel || !button || !sourceSelect || !meter || !thresholdMarker) {
     return { open: () => {}, close: () => {} };
   }
 
-  const open = () => {
-    panel.classList.add("side-panel--open");
-    panel.setAttribute("aria-hidden", "false");
-    backdrop?.classList.add("panel-backdrop--open");
-    backdrop?.setAttribute("aria-hidden", "false");
+  const { open, close } = createPanel(panel, button, () => {
     refreshMicrophoneDevices();
-  };
-
-  const close = () => {
-    panel.classList.remove("side-panel--open");
-    panel.setAttribute("aria-hidden", "true");
-    backdrop?.classList.remove("panel-backdrop--open");
-    backdrop?.setAttribute("aria-hidden", "true");
-  };
-
-  button.addEventListener("click", (event) => {
-    event.stopPropagation();
-    panel.classList.contains("side-panel--open") ? close() : open();
-  });
-
-  const closeButton = panel.querySelector(".panel-close");
-  closeButton?.addEventListener("click", (event) => {
-    event.stopPropagation();
-    close();
-  });
-
-  backdrop?.addEventListener("click", close);
-
-  document.addEventListener("pointerdown", (event) => {
-    if (panel.classList.contains("side-panel--open")) {
-      if (!panel.contains(event.target) && !button.contains(event.target)) {
-        close();
-      }
-    }
+    lastFm.load();
   });
 
   // Check secure context
@@ -57,6 +38,20 @@ export function setupSettings(store) {
     const warning = document.querySelector("#secure-context-warning");
     if (warning) warning.hidden = false;
   }
+
+  // Phones cannot share the audio of another app.
+  if (window.isSecureContext && !navigator.mediaDevices?.getDisplayMedia) {
+    document.querySelector("#display-option").hidden = true;
+  }
+
+  languageSelect.value = languagePreference();
+  languageSelect.addEventListener("change", () => {
+    setLanguage(languageSelect.value);
+    // Device names and the user lists mix data and text: build them again.
+    refreshMicrophoneDevices();
+    loadSources();
+    if (currentUser) updateUserUI(currentUser);
+  });
 
   // Audio source mode radios
   const modeServer = document.querySelector("#mode-server");
@@ -92,10 +87,10 @@ export function setupSettings(store) {
     const devices = await audioCaptureManager.getAudioInputDevices();
     micSelect.replaceChildren();
     if (!devices.length) {
-      micSelect.add(new Option("Default microphone", ""));
+      micSelect.add(new Option(t("Default microphone"), ""));
     } else {
       devices.forEach((dev, idx) => {
-        micSelect.add(new Option(dev.label || `Microphone ${idx + 1}`, dev.deviceId));
+        micSelect.add(new Option(dev.label || t("Microphone {n}", { n: idx + 1 }), dev.deviceId));
       });
     }
   }
@@ -146,13 +141,13 @@ export function setupSettings(store) {
     if (isMe) {
       if (hudBanner) {
         hudBanner.hidden = false;
-        hudText.textContent = "Capturing from this browser";
-        hudBtn.textContent = "Stop";
+        setText(hudText, "Capturing from this browser");
+        setText(hudBtn, "Stop");
         hudBtn.onclick = () => audioCaptureManager.stop();
       }
       if (statusBox) {
         statusBox.hidden = false;
-        statusText.textContent = "This browser is currently capturing audio";
+        setText(statusText, "This browser is currently capturing audio");
         if (takeoverButton) takeoverButton.hidden = true;
       }
       if (stopMicBtn) stopMicBtn.hidden = audioCaptureManager.mode !== "mic";
@@ -162,13 +157,13 @@ export function setupSettings(store) {
     } else if (hasCapturer) {
       if (hudBanner) {
         hudBanner.hidden = false;
-        hudText.textContent = "Another device is capturing audio";
-        hudBtn.textContent = "Take over";
+        setText(hudText, "Another device is capturing audio");
+        setText(hudBtn, "Take over");
         hudBtn.onclick = () => audioCaptureManager.requestTakeover();
       }
       if (statusBox) {
         statusBox.hidden = false;
-        statusText.textContent = "Another device is currently capturing audio";
+        setText(statusText, "Another device is currently capturing audio");
         if (takeoverButton) {
           takeoverButton.hidden = false;
           takeoverButton.onclick = () => audioCaptureManager.requestTakeover();
@@ -217,13 +212,13 @@ export function setupSettings(store) {
         sourceSelect.replaceChildren();
         const serverSources = sources.filter((s) => s.type !== "browser");
         if (!serverSources.length) {
-          sourceSelect.add(new Option("No local server audio devices", ""));
+          sourceSelect.add(new Option(t("No local server audio devices"), ""));
           sourceSelect.disabled = true;
           return;
         }
         serverSources.forEach((source) => {
           sourceSelect.add(new Option(
-            `${source.type === "loopback" ? "System audio" : "Microphone / Line-in"} — ${source.name}`,
+            `${source.name} (${t(source.type === "loopback" ? "system audio" : "line-in")})`,
             source.source_id,
           ));
         });
@@ -266,9 +261,7 @@ export function setupSettings(store) {
 
   store.onSpectrum((payload) => {
     if (!panel.classList.contains("side-panel--open")) return;
-    const dbfs = Math.max(-80, Math.min(0, Number(payload.dbfs ?? -80)));
-    const level = ((dbfs + 80) / 80) * 100;
-    meter.style.setProperty("--level", `${Math.max(0, Math.min(100, level))}%`);
+    meter.style.setProperty("--level", `${meterPercent(payload.dbfs ?? METER_MIN_DBFS)}%`);
   });
 
   function bindSlider(id, key, output, suffix) {
@@ -295,12 +288,13 @@ export function setupSettings(store) {
   }
 
   function updateOffsetDisplay() {
+    const offset = Number(settings.manual_offset_seconds || 0);
     document.querySelector("#offset-value").textContent =
-      `${Number(settings.manual_offset_seconds || 0).toFixed(1)} s`;
+      `${offset > 0 ? "+" : ""}${offset.toFixed(1).replace("-", "−")} s`;
   }
 
   function updateThresholdMarker(value) {
-    thresholdMarker.style.left = `${((Number(value) + 80) / 80) * 100}%`;
+    thresholdMarker.style.left = `${meterPercent(value)}%`;
   }
 
   function queueSave(patch) {
@@ -320,7 +314,7 @@ export function setupSettings(store) {
   function showSettingsError(message) {
     const error = document.querySelector("#settings-error");
     if (error) {
-      error.textContent = message;
+      setText(error, message);
       error.hidden = false;
     }
   }
@@ -334,8 +328,6 @@ export function setupSettings(store) {
   const createInviteBtn = document.querySelector("#create-invite-btn");
   const invitationsList = document.querySelector("#invitations-list");
 
-  let currentUser = null;
-
   async function refreshUsers() {
     if (!adminManagementArea || adminManagementArea.hidden || !usersList) return;
     try {
@@ -346,7 +338,7 @@ export function setupSettings(store) {
       if (!users.length) {
         const empty = document.createElement("p");
         empty.className = "settings-help";
-        empty.textContent = "No registered users found.";
+        setText(empty, "No registered users found.");
         usersList.appendChild(empty);
         return;
       }
@@ -368,14 +360,16 @@ export function setupSettings(store) {
 
         const statusEl = document.createElement("span");
         statusEl.className = `user-badge ${u.is_blocked ? "user-badge--blocked" : "user-badge--active"}`;
-        statusEl.textContent = u.is_blocked ? "Blocked" : "Active";
+        setText(statusEl, u.is_blocked ? "Blocked" : "Active");
         nameEl.appendChild(statusEl);
 
         left.appendChild(nameEl);
 
         const metaEl = document.createElement("div");
         metaEl.className = "user-item-meta";
-        metaEl.textContent = u.created_at ? `Created: ${new Date(u.created_at).toLocaleDateString()}` : "";
+        metaEl.textContent = u.created_at
+          ? t("Created: {date}", { date: new Date(u.created_at).toLocaleDateString(language()) })
+          : "";
         left.appendChild(metaEl);
 
         const right = document.createElement("div");
@@ -386,8 +380,7 @@ export function setupSettings(store) {
           const blockBtn = document.createElement("button");
           blockBtn.type = "button";
           blockBtn.className = u.is_blocked ? "user-btn-unblock" : "user-btn-block";
-          blockBtn.textContent = u.is_blocked ? "Unblock" : "Block";
-          blockBtn.title = u.is_blocked ? "Unblock user" : "Block user";
+          setText(blockBtn, u.is_blocked ? "Unblock" : "Block");
           blockBtn.onclick = async () => {
             const res = await fetchWithAuth(`/api/users/${encodeURIComponent(u.username)}/block`, {
               method: "POST",
@@ -406,10 +399,9 @@ export function setupSettings(store) {
           const delBtn = document.createElement("button");
           delBtn.type = "button";
           delBtn.className = "user-btn-del";
-          delBtn.textContent = "Delete";
-          delBtn.title = "Delete user";
+          setText(delBtn, "Delete");
           delBtn.onclick = async () => {
-            if (!confirm(`Are you sure you want to delete user "${u.username}"?`)) return;
+            if (!confirm(t('Are you sure you want to delete user "{name}"?', { name: u.username }))) return;
             const res = await fetchWithAuth(`/api/users/${encodeURIComponent(u.username)}`, {
               method: "DELETE",
             });
@@ -442,7 +434,7 @@ export function setupSettings(store) {
       if (!invites.length) {
         const empty = document.createElement("p");
         empty.className = "settings-help";
-        empty.textContent = "No active invitations. Click '+ Generate code' to create one.";
+        setText(empty, "No active invitations. Click '+ Generate code' to create one.");
         invitationsList.appendChild(empty);
         return;
       }
@@ -456,7 +448,7 @@ export function setupSettings(store) {
         codeEl.textContent = inv.code;
         const statusEl = document.createElement("div");
         statusEl.className = `invite-item-status ${inv.is_used ? "invite-item-status--used" : ""}`;
-        statusEl.textContent = inv.is_used ? `Used by ${inv.used_by}` : "Available";
+        setText(statusEl, inv.is_used ? "Used by {name}" : "Available", { name: inv.used_by });
         left.appendChild(codeEl);
         left.appendChild(statusEl);
 
@@ -467,19 +459,20 @@ export function setupSettings(store) {
           const copyBtn = document.createElement("button");
           copyBtn.type = "button";
           copyBtn.className = "invite-btn-copy";
-          copyBtn.textContent = "Copy";
+          setText(copyBtn, "Copy");
           copyBtn.onclick = () => {
             navigator.clipboard?.writeText(inv.code);
-            copyBtn.textContent = "Copied!";
-            setTimeout(() => (copyBtn.textContent = "Copy"), 2000);
+            setText(copyBtn, "Copied!");
+            setTimeout(() => setText(copyBtn, "Copy"), 2000);
           };
           right.appendChild(copyBtn);
 
           const delBtn = document.createElement("button");
           delBtn.type = "button";
           delBtn.className = "invite-btn-del";
-          delBtn.textContent = "×";
-          delBtn.title = "Delete invitation";
+          setText(delBtn, "×");
+          delBtn.title = t("Delete invitation");
+          delBtn.setAttribute("aria-label", delBtn.title);
           delBtn.onclick = async () => {
             await fetchWithAuth(`/api/invitations/${inv.code}`, { method: "DELETE" });
             refreshInvitations();

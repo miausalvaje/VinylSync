@@ -1,3 +1,5 @@
+import { setText } from "./i18n.js";
+
 export function getAuthToken() {
   return localStorage.getItem("vinylsync_token") || sessionStorage.getItem("vinylsync_token") || "";
 }
@@ -93,6 +95,13 @@ class StateStore {
       try {
         const payload = JSON.parse(event.data);
         this.state = { ...this.state, ...payload };
+        // Capturer events are flat; full states nest the same fields.
+        if (payload.event === "capturer") {
+          this.state.capturer = {
+            has_capturer: payload.has_capturer,
+            capturer_id: payload.capturer_id,
+          };
+        }
         // Listeners also get the raw message: partial events (capturer, error)
         // carry no clock, and the merged state still holds an old elapsed time.
         this.listeners.forEach((listener) => listener(this.state, payload));
@@ -146,7 +155,7 @@ class StateStore {
   setConnection(connected) {
     const element = document.querySelector("#connection-status");
     if (element) {
-      element.textContent = connected ? "Connected" : "Reconnecting…";
+      setText(element, connected ? "Connected" : "Reconnecting…");
       element.classList.toggle("status-pill--error", !connected);
     }
   }
