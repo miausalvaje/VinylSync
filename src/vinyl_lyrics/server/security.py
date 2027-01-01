@@ -177,7 +177,8 @@ def verify_token(
         return True
 
     if not provided_token:
-        limiter.record_failure(client_ip)
+        # A request with no credentials at all (e.g. the login page loading before
+        # the user has signed in) is not a guess, so it must not feed the lockout.
         return False
 
     # 1. Check signed user session JWT token

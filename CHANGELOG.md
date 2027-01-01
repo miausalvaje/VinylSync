@@ -43,6 +43,7 @@ and the project follows [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Requests without credentials (the login page loading, WebSocket reconnections) no longer count towards the failed-login lockout.
 - Registering with an invitation code left the dialog open and failed with a script error.
 - Capturer events did not refresh the "another device is capturing" banner until the next full state.
 
