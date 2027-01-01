@@ -5,8 +5,9 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import sqlite3
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Coroutine
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +26,8 @@ from vinyl_lyrics.audio.processing import (
 )
 from vinyl_lyrics.audio.source import BrowserStreamSource
 from vinyl_lyrics.config import load_config
+from vinyl_lyrics.history import HistoryStore, PlayTracker
+from vinyl_lyrics.lastfm import LastFmClient, Scrobbler
 from vinyl_lyrics.lyrics.cache import LyricsCache
 from vinyl_lyrics.lyrics.lrclib import LRCLIBClient, LyricResult
 from vinyl_lyrics.lyrics.multi import MultiProviderLyricsClient
@@ -175,6 +178,11 @@ class ApplicationRuntime:
             candidate_ttl_seconds=float(recognition.get("candidate_ttl_seconds", 60.0)),
             status=self._status,
         )
+        self.user_key = (session_key or "default").casefold()
+        self.history = HistoryStore(resolve_data_path("data/history.sqlite3"))
+        self.play_tracker = PlayTracker(self.history, self.user_key)
+        self.scrobbler = Scrobbler(self.history, LastFmClient.from_env(), self.user_key)
+        self._scrobble_tasks: set[asyncio.Task[None]] = set()
         self._task: asyncio.Task[None] | None = None
         self._control_task: asyncio.Task[None] | None = None
         self._spectrum_task: asyncio.Task[None] | None = None
@@ -430,6 +438,37 @@ class ApplicationRuntime:
         )
         self.locked = locked
 
+    async def _update_history(self) -> None:
+        """Store the current song once it counts as played, and scrobble it."""
+        track = self.player.current_track
+        try:
+            event = self.play_tracker.update(
+                track, self.status == "playing", time.monotonic(), time.time()
+            )
+        except sqlite3.Error as error:
+            # The history is an extra: it must never stop the lyrics.
+            logger.warning("Could not update the play history: %s", error)
+            return
+        if event is None or track is None:
+            return
+        if event == "recorded":
+            await self.broadcast({"event": "history"})
+        elif event == "started":
+            self._run_scrobble(self.scrobbler.now_playing(track))
+        elif self.play_tracker.play_id is not None:
+            self._run_scrobble(self.scrobbler.scrobble(self.play_tracker.play_id))
+
+    def _run_scrobble(self, job: Coroutine[Any, Any, None]) -> None:
+        async def guarded() -> None:
+            try:
+                await job
+            except Exception:
+                logger.exception("Scrobbling failed")
+
+        task = asyncio.create_task(guarded())
+        self._scrobble_tasks.add(task)
+        task.add_done_callback(self._scrobble_tasks.discard)
+
     def _is_current_track(self, track: Track) -> bool:
         current = getattr(getattr(self, "player", None), "current_track", None)
         current_artist = getattr(current, "artist", None)
@@ -630,7 +669,10 @@ class ApplicationRuntime:
             override.cover_url,
             None,  # Manual correction does not provide a recognized playback position.
         )
+        previous = getattr(getattr(self, "player", None), "current_track", None)
         self._apply_track(track, locked=True)
+        if tracker := getattr(self, "play_tracker", None):
+            tracker.correct(previous, self.player.current_track)
         text = override.synced_lyrics or override.plain_lyrics
         if text:
             lyrics = LyricResult(
@@ -687,6 +729,8 @@ class ApplicationRuntime:
                     recognition_busy=recognition_busy,
                 )
                 await self._execute_actions(actions)
+                if hasattr(self, "play_tracker"):
+                    await self._update_history()
             except Exception as error:
                 # Broad catch: an unexpected failure (e.g. corrupt lyrics cache
                 # row) must degrade to idle + backoff, never kill the control
@@ -754,6 +798,7 @@ class ApplicationRuntime:
                 self._control_task,
                 self._spectrum_task,
                 self._recognition_task,
+                *self._scrobble_tasks,
             )
             if task is not None
         ]
