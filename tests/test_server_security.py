@@ -134,15 +134,17 @@ def test_rest_authentication_and_rate_limiting(monkeypatch: pytest.MonkeyPatch) 
     # Static / health is exempt
     assert client.get("/api/health").status_code == 200
 
-    # Missing token -> 401
-    assert client.get("/api/state").status_code == 401
+    # Missing token -> 401, but it is not a guess so it never counts towards the lockout
+    for _ in range(5):
+        assert client.get("/api/state").status_code == 401
 
     # Invalid token -> 401
     assert client.get("/api/state", headers={"Authorization": "Bearer wrong"}).status_code == 401
     assert client.get("/api/state", headers={"Authorization": "Bearer wrong2"}).status_code == 401
 
-    # 3rd failure locks out IP -> 429
-    assert client.get("/api/state", headers={"Authorization": "Bearer wrong3"}).status_code == 429
+    # 3rd wrong token trips the lockout, the next request gets 429
+    assert client.get("/api/state", headers={"Authorization": "Bearer wrong3"}).status_code == 401
+    assert client.get("/api/state", headers={"Authorization": "Bearer wrong4"}).status_code == 429
     # Even valid token gets 429 when locked out
     assert (
         client.get("/api/state", headers={"Authorization": "Bearer secret-test-token"}).status_code
@@ -206,3 +208,19 @@ def test_lan_hosts_allowed_when_listening_on_all_interfaces() -> None:
 
     # Should not raise 403
     validate_websocket(FakeLanWebSocket(), hosts, origins)  # type: ignore[arg-type]
+
+
+def test_missing_token_does_not_count_towards_lockout(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("VINYLSYNC_AUTH_TOKEN", "valid-token")
+    limiter = AuthRateLimiter(max_failures=2, window_seconds=5.0, lockout_seconds=5.0)
+
+    for _ in range(10):
+        assert verify_token(None, "1.2.3.4", limiter) is False
+        assert verify_token("", "1.2.3.4", limiter) is False
+
+    assert limiter.is_locked("1.2.3.4") is False
+    assert verify_token("valid-token", "1.2.3.4", limiter) is True
+    # Wrong tokens still lock the IP out.
+    assert verify_token("wrong", "1.2.3.4", limiter) is False
+    assert verify_token("wrong2", "1.2.3.4", limiter) is False
+    assert limiter.is_locked("1.2.3.4") is True

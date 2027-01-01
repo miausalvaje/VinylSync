@@ -1,0 +1,29 @@
+.history-empty { color: var(--text-muted); line-height: 1.5; }
+
+#history-list h3 { margin: 1.5rem 0 0.5rem; }
+#history-list h3::first-letter { text-transform: uppercase; }
+
+.history-day { margin: 0; padding: 0; list-style: none; }
+
+.history-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.history-item img {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.history-item__text { display: flex; flex: 1; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.history-item__text strong,
+.history-item__text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-item__text span { color: var(--text-muted); font-size: 0.85rem; }
+
+.history-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1.25rem; }

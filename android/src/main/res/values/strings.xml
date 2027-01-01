@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">VinylSync</string>
+    <string name="server_title">VinylSync server</string>
+    <string name="server_hint">https://vinylsync.example.com</string>
+    <string name="server_help">Address of your VinylSync server. It has to use HTTPS.</string>
+    <string name="server_invalid">That is not a valid HTTPS address.</string>
+    <string name="server_checking">Checking…</string>
+    <string name="server_unreachable">No VinylSync server answers at that address.</string>
+    <string name="connect">Connect</string>
+    <string name="cancel">Cancel</string>
+    <string name="retry">Try again</string>
+    <string name="change_server">Change server</string>
+    <string name="offline">Cannot connect to %1$s. Check your connection and that the server is on.</string>
+    <string name="update_title">VinylSync %1$s is available</string>
+    <string name="update_body">Installing it closes the app and stops the capture. Open it again when it finishes.</string>
+    <string name="update_install">Install</string>
+    <string name="later">Not now</string>
+    <string name="update_permission">Android needs your permission for VinylSync to install its own updates. You only give it once.</string>
+    <string name="give_permission">Give permission</string>
+    <string name="update_checking">Looking for updates…</string>
+    <string name="update_none">You have the latest version (%1$s).</string>
+    <string name="update_offline">Could not check for updates. Try again later.</string>
+    <string name="update_downloading">Downloading…</string>
+    <string name="update_installing">Installing…</string>
+    <string name="update_download_failed">The download failed. Your version has not changed.</string>
+    <string name="update_invalid">The download is not a valid version of this app. It has not been installed.</string>
+    <string name="update_confirm">Android asks you to confirm the installation.</string>
+    <string name="open_confirmation">Open confirmation</string>
+    <string name="update_cancelled">Installation cancelled. Your version has not changed.</string>
+    <string name="update_blocked">Android blocked the installation. On Samsung phones it may be Auto Blocker.</string>
+    <string name="update_storage">There is not enough space to install it.</string>
+    <string name="update_failed">Android did not install the update (code %1$d). Your version has not changed.</string>
+    <string name="ok">OK</string>
+</resources>

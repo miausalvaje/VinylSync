@@ -177,7 +177,8 @@ def verify_token(
         return True
 
     if not provided_token:
-        limiter.record_failure(client_ip)
+        # A request with no credentials at all (e.g. the login page loading before
+        # the user has signed in) is not a guess, so it must not feed the lockout.
         return False
 
     # 1. Check signed user session JWT token
@@ -255,8 +256,16 @@ class LocalSecurityMiddleware(BaseHTTPMiddleware):
 
         if is_auth_required():
             path = request.url.path
-            exempt_paths = {"/", "/favicon.svg", "/favicon.ico", "/api/health"}
-            is_exempt = path in exempt_paths or path.startswith(("/css/", "/js/", "/api/auth/"))
+            exempt_paths = {
+                "/",
+                "/favicon.svg",
+                "/favicon.ico",
+                "/manifest.webmanifest",
+                "/api/health",
+            }
+            is_exempt = path in exempt_paths or path.startswith(
+                ("/css/", "/js/", "/icons/", "/api/auth/")
+            )
             if not is_exempt:
                 client_ip = effective_client_ip(
                     request.headers, peer_ip, self.trust_proxy, self.trusted_proxies

@@ -26,12 +26,26 @@ and the project follows [Semantic Versioning](https://semver.org/).
 - Two-sample debouncing before switching songs during playback verification and periodic re-identification.
 - Configuration parameters `recognition.break_max_seconds` and `recognition.end_margin_seconds`, with strict validation.
 
+- Spanish and English interface, following the browser or chosen in Settings.
+- Private play history per user, and optional Last.fm scrobbling.
+- TV mode (`T` or its button): big lyrics without controls, full screen and screen kept on.
+- The page can be installed as an app, and there is an Android app that updates itself (`android/`).
+
 ### Changed
 
+- Refreshed the web interface: dark and red palette, turning record on the waiting screen, readable state messages with a shortcut to the audio source, larger touch targets and higher contrast for the surrounding lyric lines.
+- The visualizer bars no longer overlap the status message on phones, and the input meter uses the same scale as the silence threshold slider.
+- Keyboard shortcuts ignore `Ctrl`/`Alt`/`Cmd` combinations and open dialogs; closed panels are no longer reachable with the keyboard.
 - Mid-song instrumental breaks or quiet passages no longer clear active lyrics or cause re-recognition from scratch; the playback clock advances during silence.
 - Post-boundary and startup recognitions bypass backoff timers and wait for clean audio instead of previous silence.
 - Periodic re-identification failures with an active track no longer drop the player to `listening` or `idle`.
 - A silence inside a gap of the synced lyrics (an ambient interlude, like the minute of near silence in twenty one pilots' "Paladin Strait") is no longer taken for a needle lift: `break_max_seconds` counts from the next sung line.
+
+### Fixed
+
+- Requests without credentials (the login page loading, WebSocket reconnections) no longer count towards the failed-login lockout.
+- Registering with an invitation code left the dialog open and failed with a script error.
+- Capturer events did not refresh the "another device is capturing" banner until the next full state.
 
 ### TODO
 

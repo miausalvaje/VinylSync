@@ -1,0 +1,26 @@
+/* TV mode: read from the sofa. Lyrics take the screen, the controls leave it. */
+body.tv #manual-search-button,
+body.tv .track-actions,
+body.tv #capturer-banner { display: none; }
+
+body.tv #history-button,
+body.tv #settings-button { display: none; }
+
+body.tv .lyrics-lines p { font-size: calc(clamp(2rem, 4.4vw, 7rem) * var(--lyrics-scale, 1)); line-height: 1.3; }
+body.tv .visualizer-message p { font-size: clamp(1.5rem, 3.4vw, 5rem); }
+body.tv .visualizer-message small { font-size: clamp(1rem, 1.8vw, 2.5rem); }
+
+@media (min-width: 861px) {
+  body.tv .lyrics-shell { grid-template-columns: minmax(180px, 0.42fr) minmax(0, 1.6fr); gap: 4vw; padding: 3vw 4vw; }
+  body.tv .track-artwork,
+  body.tv .track-progress { width: 100%; }
+  body.tv .track-artwork { max-height: 46vh; }
+  body.tv .track-column h1 { font-size: clamp(1.5rem, 2.2vw, 3.5rem); }
+  body.tv .track-artist { font-size: clamp(1.1rem, 1.5vw, 2.4rem); }
+  body.tv .track-progress__times { font-size: clamp(0.9rem, 1.1vw, 1.8rem); }
+  body.tv .lyrics-column { height: 88vh; }
+}
+
+@media (max-width: 860px) {
+  body.tv .lyrics-shell { padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+}

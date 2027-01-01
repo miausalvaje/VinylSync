@@ -3,46 +3,60 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#090a0e">
+    <meta name="theme-color" content="#0c0a0b">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="stylesheet" href="/css/base.css">
     <link rel="stylesheet" href="/css/layout.css">
     <link rel="stylesheet" href="/css/visualizer.css">
     <link rel="stylesheet" href="/css/lyrics.css">
     <link rel="stylesheet" href="/css/settings.css">
     <link rel="stylesheet" href="/css/modal.css">
+    <link rel="stylesheet" href="/css/history.css">
+    <link rel="stylesheet" href="/css/tv.css">
     <title>VinylSync</title>
   </head>
   <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="icon-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="icon-history" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></symbol>
+      <symbol id="icon-tv" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8"/></symbol>
+      <symbol id="icon-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+      <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5L20 20"/></symbol>
+    </svg>
     <main id="app">
-      <section id="visualizer-view" class="view view--active" aria-label="Audio visualizer">
+      <section id="visualizer-view" class="view view--active" aria-label="Audio visualizer" data-i18n-aria-label>
         <canvas id="visualizer-canvas"></canvas>
         <div class="visualizer-hud">
-          <span id="connection-status" class="status-pill">Connecting…</span>
-          <span id="source-label">Listening…</span>
+          <span id="connection-status" class="status-pill" data-i18n>Connecting…</span>
+          <span id="source-label"></span>
         </div>
         <div id="capturer-banner" class="capturer-banner" hidden>
-          <span id="capturer-banner-text">Capturing from this browser</span>
-          <button id="capturer-banner-btn" class="secondary-button" type="button">Stop</button>
+          <span id="capturer-banner-text" data-i18n>Capturing from this browser</span>
+          <button id="capturer-banner-btn" class="secondary-button" type="button" data-i18n>Stop</button>
         </div>
         <div id="visualizer-message" class="visualizer-message">
-          <img src="/favicon.svg" alt="" width="72" height="72">
-          <p>Listening…</p>
-          <small id="state-label">Waiting for audio</small>
-          <small id="identifying-indicator" hidden>Identifying track…</small>
+          <div class="record" aria-hidden="true"><div class="record__label"></div></div>
+          <div role="status">
+            <p id="state-title" data-i18n>Connecting…</p>
+            <small id="state-label"></small>
+          </div>
+          <button id="choose-source-btn" class="primary-button" type="button" hidden data-i18n>Choose audio source</button>
         </div>
       </section>
 
-      <section id="lyrics-view" class="view" aria-label="Synchronized lyrics" aria-hidden="true">
+      <section id="lyrics-view" class="view" aria-label="Synchronized lyrics" data-i18n-aria-label aria-hidden="true" inert>
         <div id="artwork-backdrop" class="artwork-backdrop"></div>
         <div class="lyrics-shell">
           <div class="track-column">
-            <img id="track-artwork" class="track-artwork" src="/favicon.svg" alt="Album artwork">
+            <img id="track-artwork" class="track-artwork" src="/favicon.svg" alt="Album artwork" data-i18n-alt>
             <div class="track-meta">
-              <p id="track-artist" class="track-artist">Waiting for track</p>
+              <p id="track-artist" class="track-artist" data-i18n>Waiting for track</p>
               <h1 id="track-title">VinylSync</h1>
             </div>
-            <div id="track-progress" class="track-progress" role="progressbar" aria-label="Track position" aria-valuemin="0" hidden>
+            <div id="track-progress" class="track-progress" role="progressbar" aria-label="Track position" data-i18n-aria-label aria-valuemin="0" hidden>
               <div class="track-progress__bar"><span class="track-progress__fill"></span></div>
               <div class="track-progress__times">
                 <span id="track-progress-elapsed">0:00</span>
@@ -50,112 +64,156 @@
               </div>
             </div>
             <div class="track-actions">
-              <span id="track-lock" hidden aria-label="Track locked">🔒</span>
-              <button id="unlock-track" class="secondary-button" type="button" hidden>Unlock</button>
+              <span id="track-lock" class="track-lock" hidden><svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg><span data-i18n>Track locked</span></span>
+              <button id="unlock-track" class="secondary-button" type="button" hidden data-i18n>Unlock</button>
             </div>
-            <button id="manual-search-button" class="secondary-button" type="button">Correct track</button>
+            <button id="manual-search-button" class="secondary-button" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg><span data-i18n>Correct track</span></button>
           </div>
           <div class="lyrics-column">
             <div id="lyrics-lines" class="lyrics-lines">
-              <p class="lyrics-placeholder">Lyrics will appear here.</p>
+              <p class="lyrics-placeholder" data-i18n>Lyrics will appear here.</p>
             </div>
           </div>
         </div>
       </section>
 
-      <button id="settings-button" class="floating-button" type="button" aria-label="Open settings">⚙</button>
-      <div id="settings-backdrop" class="panel-backdrop" aria-hidden="true"></div>
-      <aside id="settings-panel" class="side-panel" aria-hidden="true">
-        <button class="panel-close" data-close-panel="settings-panel" type="button" aria-label="Close settings">×</button>
-        <h2>Settings</h2>
+      <div class="floating-controls">
+        <button id="history-button" class="floating-button" type="button" aria-label="Open history" data-i18n-aria-label><svg class="icon" aria-hidden="true"><use href="#icon-history"></use></svg></button>
+        <button id="tv-button" class="floating-button" type="button" aria-label="TV mode" data-i18n-aria-label aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#icon-tv"></use></svg></button>
+        <button id="settings-button" class="floating-button" type="button" aria-label="Open settings" data-i18n-aria-label><svg class="icon" aria-hidden="true"><use href="#icon-settings"></use></svg></button>
+      </div>
+      <div id="panel-backdrop" class="panel-backdrop"></div>
+      <aside id="history-panel" class="side-panel" aria-label="History" data-i18n-aria-label aria-hidden="true" inert>
+        <button class="panel-close" type="button" aria-label="Close history" data-i18n-aria-label><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
+        <h2 data-i18n>History</h2>
+        <p id="history-error" class="settings-error" role="alert" hidden></p>
+        <p id="history-empty" class="history-empty" data-i18n>Songs you play for a while will show up here.</p>
+        <div id="history-list"></div>
+        <div class="history-actions">
+          <button id="history-more" class="secondary-button" type="button" hidden data-i18n>Show more</button>
+          <button id="history-clear" class="secondary-button" type="button" hidden data-i18n>Clear history</button>
+        </div>
+      </aside>
+      <aside id="settings-panel" class="side-panel" aria-label="Settings" data-i18n-aria-label aria-hidden="true" inert>
+        <button class="panel-close" type="button" aria-label="Close settings" data-i18n-aria-label><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
+        <h2 data-i18n>Settings</h2>
         <fieldset class="settings-fieldset">
-          <legend>Audio source</legend>
+          <legend data-i18n>Audio source</legend>
           <div class="source-mode-options">
             <label class="radio-option">
               <input type="radio" name="source-mode" value="server" id="mode-server" checked>
-              <span>Server device</span>
+              <span data-i18n>Server device</span>
             </label>
             <label class="radio-option">
               <input type="radio" name="source-mode" value="mic" id="mode-mic">
-              <span>This browser — microphone / line-in</span>
+              <span><span data-i18n>Microphone / line-in</span> <small data-i18n>This device</small></span>
             </label>
-            <label class="radio-option">
+            <label class="radio-option" id="display-option">
               <input type="radio" name="source-mode" value="display" id="mode-display">
-              <span>This browser — tab or system audio</span>
+              <span><span data-i18n>Tab or system audio</span> <small data-i18n>This browser</small></span>
             </label>
           </div>
 
-          <div id="secure-context-warning" class="settings-warning" hidden>
-            ⚠️ Audio capture requires HTTPS or localhost. This page is running in an insecure context.
-          </div>
+          <div id="secure-context-warning" class="settings-warning" hidden data-i18n>Audio capture requires HTTPS or localhost. This page is running in an insecure context.</div>
 
           <!-- Server device options -->
           <div id="server-source-group" class="source-subgroup">
-            <label for="source-select">Server audio device</label>
+            <label for="source-select" data-i18n>Server audio device</label>
             <select id="source-select"></select>
           </div>
 
           <!-- Browser Mic options -->
           <div id="browser-mic-group" class="source-subgroup" hidden>
-            <label for="mic-select">Microphone / Line-in</label>
+            <label for="mic-select" data-i18n>Microphone / Line-in</label>
             <select id="mic-select"></select>
             <div class="capture-actions">
-              <button id="start-mic-btn" type="button" class="primary-button">Start capture</button>
-              <button id="stop-mic-btn" type="button" class="secondary-button" hidden>Stop capture</button>
+              <button id="start-mic-btn" type="button" class="primary-button" data-i18n>Start capture</button>
+              <button id="stop-mic-btn" type="button" class="secondary-button" hidden data-i18n>Stop capture</button>
             </div>
-            <small class="settings-help">Keep this tab open while capturing audio.</small>
+            <small class="settings-help" data-i18n>Keep this tab open while capturing audio.</small>
           </div>
 
           <!-- Browser Display audio options -->
           <div id="browser-display-group" class="source-subgroup" hidden>
             <div class="capture-actions">
-              <button id="start-display-btn" type="button" class="primary-button">Share audio & capture</button>
-              <button id="stop-display-btn" type="button" class="secondary-button" hidden>Stop capture</button>
+              <button id="start-display-btn" type="button" class="primary-button" data-i18n>Share audio &amp; capture</button>
+              <button id="stop-display-btn" type="button" class="secondary-button" hidden data-i18n>Stop capture</button>
             </div>
-            <small class="settings-help">
-              System audio sharing is available in Chrome/Edge on desktop, and Windows when sharing the entire screen. Keep this tab open.
-            </small>
+            <small class="settings-help" data-i18n>System audio sharing is available in Chrome/Edge on desktop, and Windows when sharing the entire screen. Keep this tab open.</small>
           </div>
 
           <div id="browser-capture-status" class="capture-status-box" hidden>
-            <span id="capture-status-text">Capturing from this browser</span>
-            <button id="takeover-btn" type="button" class="secondary-button" hidden>Take over</button>
+            <span id="capture-status-text" data-i18n>Capturing from this browser</span>
+            <button id="takeover-btn" type="button" class="secondary-button" hidden data-i18n>Take over</button>
           </div>
         </fieldset>
 
-        <label for="gain-slider">Gain <output id="gain-value">0 dB</output></label>
+        <h3 data-i18n>Input level</h3>
+        <label for="gain-slider"><span data-i18n>Gain</span> <output id="gain-value">0 dB</output></label>
         <input id="gain-slider" type="range" min="-30" max="30" step="0.5" value="0">
-        <label for="threshold-slider">Silence threshold <output id="threshold-value">-48 dBFS</output></label>
+        <label for="threshold-slider"><span data-i18n>Silence threshold</span> <output id="threshold-value">-48 dBFS</output></label>
         <input id="threshold-slider" type="range" min="-90" max="-5" step="1" value="-48">
-        <div id="level-meter" class="level-meter" aria-label="Input level">
+        <div id="level-meter" class="level-meter" aria-hidden="true">
           <span id="threshold-marker"></span>
         </div>
+        <small class="settings-help" data-i18n>Live input. Anything left of the red mark counts as silence.</small>
         <div id="settings-error" class="settings-error" hidden></div>
-        <label for="font-slider">Font size <output id="font-value">1×</output></label>
+        <h3 data-i18n>Lyrics</h3>
+        <label for="font-slider"><span data-i18n>Font size</span> <output id="font-value">1×</output></label>
         <input id="font-slider" type="range" min="0.5" max="3" step="0.1" value="1">
         <div class="offset-controls">
-          <span>Manual offset</span>
+          <span data-i18n>Manual offset</span>
           <button id="offset-down" type="button">−0.5 s</button>
           <output id="offset-value">0 s</output>
           <button id="offset-up" type="button">+0.5 s</button>
         </div>
+        <small class="settings-help" data-i18n>Positive values show the lyrics earlier.</small>
+
+        <h3 data-i18n>Language</h3>
+        <select id="language-select" aria-label="Language" data-i18n-aria-label>
+          <option value="auto" data-i18n>Automatic</option>
+          <option value="es" lang="es">Español</option>
+          <option value="en" lang="en">English</option>
+        </select>
+
+        <section id="lastfm-section" hidden>
+          <h3>Last.fm</h3>
+          <p id="lastfm-status" class="settings-help"></p>
+          <p id="lastfm-error" class="settings-error" role="alert" hidden></p>
+          <button id="lastfm-connect" type="button" class="secondary-button" hidden data-i18n>Connect Last.fm</button>
+          <div id="lastfm-steps" class="stacked-actions" hidden>
+            <a id="lastfm-link" class="primary-button" target="_blank" rel="noopener" data-i18n>1. Open Last.fm and approve</a>
+            <button id="lastfm-done" type="button" class="secondary-button" data-i18n>2. I have approved it</button>
+          </div>
+          <button id="lastfm-disconnect" type="button" class="secondary-button" hidden data-i18n>Disconnect</button>
+        </section>
+
+        <section id="app-section" hidden>
+          <h3 data-i18n>Application</h3>
+          <p id="app-version" class="settings-help" hidden></p>
+          <div class="stacked-actions">
+            <button id="install-btn" type="button" class="secondary-button" hidden data-i18n>Install app</button>
+            <button id="update-btn" type="button" class="secondary-button" hidden data-i18n>Check for updates</button>
+            <button id="server-btn" type="button" class="secondary-button" hidden data-i18n>Change server</button>
+          </div>
+        </section>
 
           <!-- User account & Admin management -->
           <div id="user-account-section" class="user-account-section" hidden>
             <hr class="settings-divider">
             <div class="user-header">
               <span id="logged-user-name">User</span>
-              <button id="logout-btn" type="button" class="secondary-button btn-small">Log out</button>
+              <button id="logout-btn" type="button" class="secondary-button btn-small" data-i18n>Log out</button>
             </div>
             <div id="admin-management-area" hidden>
               <div class="admin-section">
-                <h3>Registered users</h3>
+                <h3 data-i18n>Registered users</h3>
                 <div id="users-list" class="users-list"></div>
               </div>
               <div class="admin-section">
-                <h3>Invitations</h3>
-                <p class="settings-help">Create single-use invitation codes for new users.</p>
-                <button id="create-invite-btn" type="button" class="primary-button btn-small">+ Generate code</button>
+                <h3 data-i18n>Invitations</h3>
+                <p class="settings-help" data-i18n>Create single-use invitation codes for new users.</p>
+                <button id="create-invite-btn" type="button" class="primary-button btn-small" data-i18n>+ Generate code</button>
                 <div id="invitations-list" class="invitations-list"></div>
               </div>
             </div>
@@ -164,47 +222,47 @@
 
         <dialog id="search-dialog" class="search-dialog">
           <form method="dialog" class="search-form">
-            <button class="panel-close" value="cancel" type="submit" aria-label="Close search">×</button>
-            <h2>Correct track</h2>
-            <label for="track-search">Search LRCLIB</label>
-            <input id="track-search" type="search" autocomplete="off" placeholder="Artist or song title">
+            <button class="panel-close" value="cancel" type="submit" aria-label="Close search" data-i18n-aria-label><svg class="icon" aria-hidden="true"><use href="#icon-close"></use></svg></button>
+            <h2 data-i18n>Correct track</h2>
+            <label for="track-search" data-i18n>Search LRCLIB</label>
+            <input id="track-search" type="search" autocomplete="off" placeholder="Artist or song title" data-i18n-placeholder>
             <div id="search-results" class="search-results"></div>
           </form>
         </dialog>
 
         <dialog id="auth-dialog" class="auth-dialog">
           <div class="auth-tabs">
-            <button type="button" class="auth-tab auth-tab--active" id="tab-login-btn">Log in</button>
-            <button type="button" class="auth-tab" id="tab-register-btn">Register with invite</button>
+            <button type="button" class="auth-tab auth-tab--active" id="tab-login-btn" data-i18n>Log in</button>
+            <button type="button" class="auth-tab" id="tab-register-btn" data-i18n>Register with invite</button>
           </div>
 
           <!-- Login form -->
           <form class="auth-form" id="login-form">
-            <h2>Welcome to VinylSync</h2>
-            <p class="auth-desc">Sign in with your username & password, or token.</p>
-            <label for="login-username-input">Username</label>
-            <input id="login-username-input" type="text" autocomplete="username" placeholder="Username" required>
-            <label for="login-password-input">Password</label>
-            <input id="login-password-input" type="password" autocomplete="current-password" placeholder="Password" required>
+            <h2 data-i18n>Welcome to VinylSync</h2>
+            <p class="auth-desc" data-i18n>Sign in with your username and password.</p>
+            <label for="login-username-input" data-i18n>Username</label>
+            <input id="login-username-input" type="text" autocomplete="username" placeholder="Username" data-i18n-placeholder required>
+            <label for="login-password-input" data-i18n>Password</label>
+            <input id="login-password-input" type="password" autocomplete="current-password" placeholder="Password" data-i18n-placeholder required>
             <div id="login-error" class="auth-error" hidden></div>
             <div class="dialog-actions">
-              <button type="submit" class="primary-button" id="login-submit-btn">Sign in</button>
+              <button type="submit" class="primary-button" id="login-submit-btn" data-i18n>Sign in</button>
             </div>
           </form>
 
           <!-- Register form -->
           <form class="auth-form" id="register-form" hidden>
-            <h2>Create an account</h2>
-            <p class="auth-desc">Enter your invitation code to create an account.</p>
-            <label for="register-invite-input">Invitation code</label>
+            <h2 data-i18n>Create an account</h2>
+            <p class="auth-desc" data-i18n>Enter your invitation code to create an account.</p>
+            <label for="register-invite-input" data-i18n>Invitation code</label>
             <input id="register-invite-input" type="text" placeholder="XXXX-XXXX-XXXX" required>
-            <label for="register-username-input">Username</label>
-            <input id="register-username-input" type="text" autocomplete="username" placeholder="Choose a username" required>
-            <label for="register-password-input">Password</label>
-            <input id="register-password-input" type="password" autocomplete="new-password" placeholder="Choose a password" required>
+            <label for="register-username-input" data-i18n>Username</label>
+            <input id="register-username-input" type="text" autocomplete="username" placeholder="Choose a username" data-i18n-placeholder required>
+            <label for="register-password-input" data-i18n>Password</label>
+            <input id="register-password-input" type="password" autocomplete="new-password" placeholder="Choose a password" data-i18n-placeholder required>
             <div id="register-error" class="auth-error" hidden></div>
             <div class="dialog-actions">
-              <button type="submit" class="primary-button" id="register-submit-btn">Register</button>
+              <button type="submit" class="primary-button" id="register-submit-btn" data-i18n>Register</button>
             </div>
           </form>
       </dialog>

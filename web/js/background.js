@@ -7,7 +7,7 @@ export function setupBackground(store) {
       artwork.crossOrigin = null;
       artwork.src = "/favicon.svg";
       backdrop.style.backgroundImage = "none";
-      document.documentElement.style.setProperty("--artwork-color", "#252733");
+      document.documentElement.style.setProperty("--artwork-color", "#2b2224");
       return;
     }
     artwork.crossOrigin = "anonymous";
@@ -23,7 +23,7 @@ export function setupBackground(store) {
         const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
         document.documentElement.style.setProperty("--artwork-color", `rgb(${red}, ${green}, ${blue})`);
       } catch {
-        document.documentElement.style.setProperty("--artwork-color", "#252733");
+        document.documentElement.style.setProperty("--artwork-color", "#2b2224");
       }
     };
   });

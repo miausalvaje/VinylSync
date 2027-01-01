@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="server_title">Servidor de VinylSync</string>
+    <string name="server_hint">https://vinylsync.ejemplo.com</string>
+    <string name="server_help">Dirección de tu servidor VinylSync. Tiene que usar HTTPS.</string>
+    <string name="server_invalid">Esa no es una dirección HTTPS válida.</string>
+    <string name="server_checking">Comprobando…</string>
+    <string name="server_unreachable">En esa dirección no responde ningún servidor VinylSync.</string>
+    <string name="connect">Conectar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="retry">Reintentar</string>
+    <string name="change_server">Cambiar servidor</string>
+    <string name="offline">No se puede conectar con %1$s. Comprueba tu conexión y que el servidor esté encendido.</string>
+    <string name="update_title">VinylSync %1$s está disponible</string>
+    <string name="update_body">Al instalarla, la app se cierra y deja de capturar. Vuelve a abrirla cuando termine.</string>
+    <string name="update_install">Instalar</string>
+    <string name="later">Ahora no</string>
+    <string name="update_permission">Android necesita tu permiso para que VinylSync instale sus actualizaciones. Solo se da una vez.</string>
+    <string name="give_permission">Dar permiso</string>
+    <string name="update_checking">Buscando actualizaciones…</string>
+    <string name="update_none">Tienes la última versión (%1$s).</string>
+    <string name="update_offline">No se han podido buscar actualizaciones. Prueba más tarde.</string>
+    <string name="update_downloading">Descargando…</string>
+    <string name="update_installing">Instalando…</string>
+    <string name="update_download_failed">La descarga ha fallado. Sigues con la misma versión.</string>
+    <string name="update_invalid">La descarga no es una versión válida de esta app. No se ha instalado.</string>
+    <string name="update_confirm">Android te pide que confirmes la instalación.</string>
+    <string name="open_confirmation">Abrir confirmación</string>
+    <string name="update_cancelled">Instalación cancelada. Sigues con la misma versión.</string>
+    <string name="update_blocked">Android ha bloqueado la instalación. En Samsung puede ser el Bloqueador automático.</string>
+    <string name="update_storage">No hay espacio para instalarla.</string>
+    <string name="update_failed">Android no ha instalado la actualización (código %1$d). Sigues con la misma versión.</string>
+    <string name="ok">Aceptar</string>
+</resources>

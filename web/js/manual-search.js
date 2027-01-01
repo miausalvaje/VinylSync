@@ -1,4 +1,5 @@
 import { fetchWithAuth } from "./state.js";
+import { setText, t } from "./i18n.js";
 
 export function setupManualSearch(store) {
   const dialog = document.querySelector("#search-dialog");
@@ -37,16 +38,23 @@ export function setupManualSearch(store) {
     }
   });
 
+  function showStatus(key) {
+    const status = document.createElement("p");
+    status.className = "search-status";
+    setText(status, key);
+    results.replaceChildren(status);
+  }
+
   async function search() {
     const query = input.value.trim();
     if (query.length < 2) {
-      results.innerHTML = '<p class="search-status">Type at least two characters.</p>';
+      showStatus("Type at least two characters.");
       candidates = [];
       return;
     }
     controller?.abort();
     controller = new AbortController();
-    results.innerHTML = '<p class="search-status">Searching…</p>';
+    showStatus("Searching…");
     try {
       const response = await fetchWithAuth(`/api/lyrics/search?q=${encodeURIComponent(query)}`, { signal: controller.signal });
       if (!response.ok) throw new Error("Search failed.");
@@ -54,17 +62,17 @@ export function setupManualSearch(store) {
       selected = 0;
       renderResults();
     } catch (error) {
-      if (error.name !== "AbortError") results.innerHTML = `<p class="search-status">${escapeHtml(error.message)}</p>`;
+      if (error.name !== "AbortError") showStatus("Search failed.");
     }
   }
 
   function renderResults() {
     if (!candidates.length) {
-      results.innerHTML = '<p class="search-status">No matching tracks found.</p>';
+      showStatus("No matching tracks found.");
       return;
     }
     results.innerHTML = candidates.map((candidate, index) => (
-      `<button class="search-result${index === selected ? " search-result--selected" : ""}" data-index="${index}" type="button"><strong>${escapeHtml(candidate.title)}</strong><span>${escapeHtml(candidate.artist)} · ${escapeHtml(candidate.album || "Unknown album")} ${candidate.synced ? "· synced" : ""}</span></button>`
+      `<button class="search-result${index === selected ? " search-result--selected" : ""}" data-index="${index}" type="button"><strong>${escapeHtml(candidate.title)}</strong><span>${escapeHtml(candidate.artist)} · ${escapeHtml(candidate.album || t("Unknown album"))} ${candidate.synced ? `· ${t("synced")}` : ""}</span></button>`
     )).join("");
     results.querySelectorAll(".search-result").forEach((button) => (
       button.addEventListener("click", () => choose(candidates[Number(button.dataset.index)]))
@@ -85,7 +93,7 @@ export function setupManualSearch(store) {
       }),
     });
     if (!response.ok) {
-      results.innerHTML = '<p class="search-status">Unable to apply track correction.</p>';
+      showStatus("Unable to apply track correction.");
       return;
     }
     dialog.close();

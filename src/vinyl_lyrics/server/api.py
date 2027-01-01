@@ -6,11 +6,13 @@ import os
 from pathlib import Path
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import ValidationError
 
 from vinyl_lyrics.audio.devices import list_audio_sources
+from vinyl_lyrics.lastfm import LastFmError
 from vinyl_lyrics.server.models import TrackOverride
 from vinyl_lyrics.server.security import (
     DEFAULT_RATE_LIMITER,
@@ -217,6 +219,8 @@ async def delete_user(username: str, request: Request) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail=str(error)) from error
     if not deleted:
         raise HTTPException(status_code=404, detail="User not found.")
+    # Shared database: any runtime can forget another user.
+    request.app.state.runtime.history.delete_user(username.casefold())
     return {"deleted": True, "username": username}
 
 
@@ -384,6 +388,86 @@ async def track_unlock(request: Request) -> dict[str, Any]:
     return runtime.public_state()
 
 
+@router.get("/api/history")
+async def history(
+    request: Request,
+    limit: int = Query(default=50, ge=1, le=200),
+    before: int | None = Query(default=None, ge=1),
+) -> list[dict[str, Any]]:
+    """Return the songs this user has played, newest first."""
+    runtime = _get_request_runtime(request)
+    plays: list[dict[str, Any]] = runtime.history.list_plays(runtime.user_key, limit, before)
+    return plays
+
+
+@router.delete("/api/history/{play_id}")
+async def delete_play(play_id: int, request: Request) -> dict[str, Any]:
+    """Delete one song from the history."""
+    runtime = _get_request_runtime(request)
+    if not runtime.history.delete(runtime.user_key, play_id):
+        raise HTTPException(status_code=404, detail="Song not found.")
+    return {"deleted": True}
+
+
+@router.delete("/api/history")
+async def clear_history(request: Request) -> dict[str, Any]:
+    """Delete the whole history of this user."""
+    runtime = _get_request_runtime(request)
+    return {"deleted": runtime.history.clear(runtime.user_key)}
+
+
+@router.get("/api/lastfm")
+async def lastfm_status(request: Request) -> dict[str, Any]:
+    """Return whether Last.fm is available and which account is connected."""
+    scrobbler = _get_request_runtime(request).scrobbler
+    account = scrobbler.account
+    return {
+        "configured": scrobbler.client is not None,
+        "username": account.username if account else None,
+    }
+
+
+@router.post("/api/lastfm/connect")
+async def lastfm_connect(request: Request) -> dict[str, Any]:
+    """Start connecting a Last.fm account."""
+    scrobbler = _get_request_runtime(request).scrobbler
+    if scrobbler.client is None:
+        raise HTTPException(status_code=409, detail="Last.fm is not configured on this server.")
+    try:
+        scrobbler.login_token, url = await scrobbler.client.start_login()
+    except (LastFmError, httpx.HTTPError) as error:
+        raise HTTPException(status_code=502, detail="Last.fm is not responding.") from error
+    return {"url": url}
+
+
+@router.post("/api/lastfm/complete")
+async def lastfm_complete(request: Request) -> dict[str, Any]:
+    """Finish connecting once the user has approved access on Last.fm."""
+    runtime = _get_request_runtime(request)
+    scrobbler = runtime.scrobbler
+    if scrobbler.client is None or not scrobbler.login_token:
+        raise HTTPException(status_code=409, detail="Start connecting to Last.fm again.")
+    try:
+        account = await scrobbler.client.finish_login(scrobbler.login_token)
+    except LastFmError as error:
+        raise HTTPException(
+            status_code=400, detail="Approve access on the Last.fm page first."
+        ) from error
+    except httpx.HTTPError as error:
+        raise HTTPException(status_code=502, detail="Last.fm is not responding.") from error
+    scrobbler.login_token = None
+    runtime.history.set_account(runtime.user_key, account)
+    return {"configured": True, "username": account.username}
+
+
+@router.delete("/api/lastfm")
+async def lastfm_disconnect(request: Request) -> dict[str, Any]:
+    """Disconnect the Last.fm account."""
+    runtime = _get_request_runtime(request)
+    runtime.history.set_account(runtime.user_key, None)
+    return {"configured": runtime.scrobbler.client is not None, "username": None}
+
+
 @router.get("/", include_in_schema=False)
 async def index() -> FileResponse:
     """Serve the local frontend."""
@@ -400,6 +484,21 @@ async def favicon() -> FileResponse:
 async def favicon_ico() -> FileResponse:
     """Serve the favicon for legacy browser requests."""
     return FileResponse(WEB_ROOT / "favicon.svg", media_type="image/svg+xml")
+
+
+@router.get("/manifest.webmanifest", include_in_schema=False)
+async def manifest() -> FileResponse:
+    """Serve the manifest that makes the page installable."""
+    return FileResponse(WEB_ROOT / "manifest.webmanifest", media_type="application/manifest+json")
+
+
+@router.get("/icons/{file_name}", include_in_schema=False)
+async def icon(file_name: str) -> FileResponse:
+    """Serve an application icon."""
+    path = (WEB_ROOT / "icons" / file_name).resolve()
+    if path.parent != (WEB_ROOT / "icons").resolve() or path.suffix != ".png" or not path.is_file():
+        raise HTTPException(status_code=404, detail="Icon not found.")
+    return FileResponse(path, media_type="image/png")
 
 
 @router.get("/css/{file_name}", include_in_schema=False)

@@ -8,10 +8,13 @@ from typing import Any
 
 from vinyl_lyrics.recognition.base import BaseRecognizer, Track, coerce_float, normalize_cover_url
 
+ShazamClient: Any = None
 try:
-    from shazamio import Shazam as ShazamClient
+    import shazamio
+
+    ShazamClient = shazamio.Shazam
 except ImportError:  # pragma: no cover - dependency may be unavailable in some environments.
-    ShazamClient = None
+    pass
 
 # shazamio fingerprints only a centred slice of this length when the sample is
 # longer, and Shazam reports the track position at the start of that slice: a
