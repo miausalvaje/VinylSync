@@ -39,6 +39,8 @@ Audio Ingestion → ContinuousAudioCapture → SilenceDetector + SpectrumAnalyze
 | `artwork/resolver.py` | Placeholder module (covers come from Shazam, or Deezer for ACRCloud matches) |
 | `state/player.py` | Track clock (position + playback rate), outlier-tolerant position fixes, re-identification timing |
 | `state/supervisor.py` | `PlaybackSupervisor` - state machine for playback transitions |
+| `history.py` | SQLite play history per user; `PlayTracker` decides when a song is stored (30 s) or scrobbled |
+| `lastfm.py` | Optional Last.fm client and per-user `Scrobbler` queue |
 | `settings.py` | User settings persistence (JSON) |
 | `config.py` | YAML configuration loading |
 | `server/api.py` | REST endpoints (health, auth, settings, sources, state, lyrics, track override) |
@@ -59,8 +61,16 @@ Static HTML/CSS/JS served by FastAPI. Key JS modules:
 - `playback-clock.js` - Local copy of a server clock field, advancing at `playback_rate` between state events
 - `settings.js` - Settings panel logic
 - `manual-search.js` - Track correction search dialog
-- `fullscreen.js` - Fullscreen handling
+- `fullscreen.js` - Fullscreen (F) and TV mode (T, `body.tv`, `css/tv.css`)
+- `i18n.js` - Spanish/English. The English text is the key: use `t()` / `setText()` and `data-i18n`, never plain `textContent` for interface text
+- `panels.js` - Side panels (history, settings): one open at a time
+- `history.js` / `lastfm.js` - Play history panel and Last.fm connection
+- `application.js` - Page installation and the `VinylSyncApp` bridge of the Android app
 - `background.js` - Artwork backdrop effects
+
+### Android app (`android/`)
+
+WebView shell in Kotlin without libraries: server address, microphone permission, full screen and self-update from the latest GitHub release. See `android/README.md`.
 
 ## Runtime States
 

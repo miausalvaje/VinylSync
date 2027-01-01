@@ -114,6 +114,8 @@ Open `http://127.0.0.1:8000/` in a browser.
 Keyboard shortcuts:
 
 - `F`: toggle full-screen mode
+- `T`: toggle TV mode (big lyrics without controls, screen kept on)
+- `H`: open or close the play history
 - `V`: switch between visualizer and lyrics view
 - `S`: open or close settings
 - `M`: open the manual track search dialog
@@ -125,6 +127,19 @@ For a kiosk style launch, use a Chromium-based browser:
 ```powershell
 start msedge --kiosk http://127.0.0.1:8000/ --edge-kiosk-type=fullscreen
 ```
+
+## Language, history and Last.fm
+
+The interface is available in English and Spanish; it follows the browser and can be changed in Settings.
+
+Each user has a private play history. A song is stored after 30 seconds (or half of it, if shorter), so wrong matches corrected in time do not show up.
+
+Scrobbling to Last.fm is optional. Create an API account at <https://www.last.fm/api/account/create>, set `VINYLSYNC_LASTFM_API_KEY` and `VINYLSYNC_LASTFM_API_SECRET`, restart, and each user can connect their account in Settings. Songs are sent after half of them or four minutes; if Last.fm is down they wait for the next song.
+
+## Install as an app
+
+- **Android:** the app in [`android/`](android/README.md) updates itself from the releases of this repository.
+- **Computer, iPhone and others:** open the page over HTTPS and use *Install app* in Settings or *Add to Home Screen* in the browser menu.
 
 ## Recognition providers
 
